@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ForestShield AI - Smart Wildlife Surveillance & Early Warning Platform</title>
+  
+  <!-- Fonts & Leaflet & Chart.js -->
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="top-nav">
+    <div class="brand">
+      <div class="brand-icon">🛡️</div>
+      <div>
+        <h1 class="brand-title">ForestShield AI</h1>
+        <div class="brand-sub">Smart Wildlife Surveillance & Early Warning Platform</div>
+      </div>
+    </div>
+
+    <div class="nav-stats">
+      <div class="stat-chip">
+        <span class="status-dot pulsing"></span>
+        <span>4 Edge Nodes Online</span>
+      </div>
+      <div class="stat-chip">
+        <span>📡 System Health: <strong style="color:#10b981;">99.8%</strong></span>
+      </div>
+      <div class="stat-chip">
+        <span id="live-clock" style="font-family: var(--font-mono); color: #a7f3d0;">--:--:--</span>
+      </div>
+      <a href="/api/export_report" target="_blank" class="btn btn-secondary" style="font-size:12px; padding:6px 12px;">
+        📄 Export Incident Report
+      </a>
+    </div>
+  </header>
+
+  <!-- App Layout Container -->
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="nav-section-title">COMMAND CENTER</div>
+      <a href="#" class="nav-item active" data-tab="cctv">
+        <span>📹</span> CCTV Stream Grid
+      </a>
+      <a href="#" class="nav-item" data-tab="upload">
+        <span>📤</span> Video Analysis Hub
+      </a>
+      <a href="#" class="nav-item" data-tab="hardware">
+        <span>🛠️</span> Hardware Testbench
+      </a>
+      <a href="#" class="nav-item" data-tab="map">
+        <span>🗺️</span> GIS Spatial Map
+      </a>
+      <a href="#" class="nav-item" data-tab="analytics">
+        <span>📊</span> Conflict Analytics
+      </a>
+      <a href="#" class="nav-item" data-tab="training">
+        <span>🤖</span> AI Model Studio
+      </a>
+
+      <div class="nav-section-title">RESPONSE & AUDIT</div>
+      <a href="#" class="nav-item" data-tab="incidents">
+        <span>📋</span> Incident Audit Log
+      </a>
+      <a href="#" class="nav-item" data-tab="roster">
+        <span>👮</span> Duty Personnel Roster
+      </a>
+      <a href="#" class="nav-item" data-tab="schematics">
+        <span>🔌</span> Hardware Schematics & BOM
+      </a>
+    </aside>
+
+    <!-- Main Content Display -->
+    <main class="main-content">
+
+      <!-- Active Strobe Alert Banner (Hidden by default, shown on breach) -->
+      <div id="live-alert-banner" class="alert-banner" style="display: none;">
+        <div class="alert-info">
+          <h3>🚨 CRITICAL BOUNDARY BREACH DETECTED!</h3>
+          <p>Species: <strong id="alert-species-name" style="text-transform: uppercase;">Elephant</strong> | Location: <span id="alert-zone-name">Zone 1 - Farm Border</span> | Automated SMS & Audio Siren Fired!</p>
+        </div>
+        <button class="btn btn-secondary" onclick="document.getElementById('live-alert-banner').style.display='none'">
+          Mute Siren Alert
+        </button>
+      </div>
+
+      <!-- TAB 1: CCTV Stream Grid -->
+      <div id="tab-cctv" class="tab-pane active">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div>
+            <h2>Live CCTV & Hardware Edge Surveillance Grid</h2>
+            <span style="font-size: 13px; color: var(--text-muted);">Real-time YOLOv8 Animal Detection & Tracking</span>
+          </div>
+          <button id="btn-master-surveillance" class="btn btn-danger" style="font-size: 13px; padding: 8px 16px;">
+            <span>⏸</span> Pause Live Feed
+          </button>
+        </div>
+
+        <div class="grid-2x2">
+          <!-- Camera 1 -->
+          <div class="card" style="padding: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <span class="card-title">📹 [CAM-01] North Perimeter (ESP32-CAM)</span>
+              <span class="badge badge-critical">CRITICAL ZONE</span>
+            </div>
+            <div class="cctv-box">
+              <canvas id="canvas-CAM-01"></canvas>
+            </div>
+          </div>
+
+          <!-- Camera 2 -->
+          <div class="card" style="padding: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <span class="card-title">📹 [CAM-02] River Crossing (Raspberry Pi)</span>
+              <span class="badge badge-high">HIGH RISK</span>
+            </div>
+            <div class="cctv-box">
+              <canvas id="canvas-CAM-02"></canvas>
+            </div>
+          </div>
+
+          <!-- Camera 3 -->
+          <div class="card" style="padding: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <span class="card-title">📹 [CAM-03] South Forest Boundary</span>
+              <span class="badge badge-critical">CRITICAL ZONE</span>
+            </div>
+            <div class="cctv-box">
+              <canvas id="canvas-CAM-03"></canvas>
+            </div>
+          </div>
+
+          <!-- Camera 4 -->
+          <div class="card" style="padding: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <span class="card-title">📹 [CAM-04] East Sanctuary Gate</span>
+              <span class="badge badge-high">HIGH RISK</span>
+            </div>
+            <div class="cctv-box">
+              <canvas id="canvas-CAM-04"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: Video Analysis Hub -->
+      <div id="tab-upload" class="tab-pane">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h2>Video Analysis Hub & Custom AI Inference</h2>
+          <span style="font-size: 13px; color: var(--text-muted);">Process custom video files with real-time wild animal detection</span>
+        </div>
+
+        <div class="testbench-box">
+          <h3>📤 Upload Wildlife Video File</h3>
+          <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px; margin-bottom: 12px;">
+            Upload your mp4/avi wildlife footage or choose from local presets to test ForestShield AI detection overlays.
+          </p>
+
+          <form id="upload-form" style="display: flex; gap: 14px; flex-wrap: wrap; align-items: center;">
+            <input type="file" id="video-file-input" accept="video/*" style="background:var(--bg-card); color:white; border:1px solid var(--border-color); padding:8px 12px; border-radius:6px; flex: 1;">
+            
+            <div>
+              <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:4px;">Enforce AI Detection Override:</label>
+              <select id="upload-species-override" style="background:var(--bg-card); color:white; border:1px solid var(--border-color); padding:8px 12px; border-radius:6px;">
+                <option value="Auto">Auto-Detect File Name</option>
+                <option value="Elephant">Elephant (Critical Risk)</option>
+                <option value="Leopard">Leopard (High Risk)</option>
+                <option value="Tiger">Tiger (Critical Risk)</option>
+                <option value="Wild Boar">Wild Boar (High Risk)</option>
+                <option value="Bear">Bear (High Risk)</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">⚡ Upload & Run Inference</button>
+          </form>
+
+          <div id="upload-status" style="margin-top: 10px; font-size: 13px; color: var(--accent-cyan); display: none;">Uploading file...</div>
+        </div>
+
+        <div class="grid-2x2">
+          <!-- Video Player Canvas -->
+          <div class="card" style="padding: 12px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <span class="card-title">🔍 Custom Stream AI Inspection Canvas</span>
+              <span id="canvas-processing-tag" class="badge badge-medium">STANDBY</span>
+            </div>
+            <div class="cctv-box" style="background: #000; border-radius: 12px; overflow: hidden; position: relative;">
+              <canvas id="canvas-upload-player"></canvas>
+              <!-- Hidden video element for canvas rendering (unthrottled offscreen style) -->
+              <video id="hidden-video" style="position: absolute; width: 1px; height: 1px; opacity: 0.01; pointer-events: none;" loop muted></video>
+            </div>
+            
+            <div style="margin-top: 14px; display: flex; gap: 10px;">
+              <button id="btn-video-play" class="btn btn-secondary" disabled>▶ Start Analysis</button>
+              <button id="btn-video-pause" class="btn btn-secondary" disabled>⏸ Pause</button>
+              <button id="btn-video-clear" class="btn btn-secondary" disabled>🔄 Clear</button>
+            </div>
+          </div>
+
+          <!-- Live Telemetry Card -->
+          <div class="card">
+            <h3 class="card-header" style="margin-bottom: 12px;">📈 Real-Time AI Telemetry Analysis</h3>
+            
+            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px;">
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 6px;">
+                <span style="color: var(--text-muted);">Detected Wildlife Species:</span>
+                <strong id="upload-telemetry-species" style="color: var(--accent-amber);">--</strong>
+              </div>
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 6px;">
+                <span style="color: var(--text-muted);">Inference Confidence:</span>
+                <strong id="upload-telemetry-conf" style="color: var(--accent-emerald);">--</strong>
+              </div>
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 6px;">
+                <span style="color: var(--text-muted);">Threat Risk Level:</span>
+                <span id="upload-telemetry-risk" class="badge badge-medium">NONE</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 6px;">
+                <span style="color: var(--text-muted);">GPS Coordinates:</span>
+                <strong id="upload-telemetry-gps" style="font-family: var(--font-mono); font-size: 12px;">--</strong>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding-bottom: 6px;">
+                <span style="color: var(--text-muted);">Geofence Breach State:</span>
+                <strong id="upload-telemetry-breach" style="color: var(--text-muted);">STANDBY</strong>
+              </div>
+            </div>
+
+            <div style="margin-top: 14px; border-top: 1px solid var(--border-subtle); padding-top: 10px;">
+              <h4 style="font-size: 12px; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 8px;">🔧 AI Tracker Calibration HUD</h4>
+              <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span>Horizontal Offset (X):</span>
+                  <input type="range" id="calib-x" min="10" max="500" value="40" style="width: 140px; accent-color: var(--accent-cyan);">
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span>Vertical Offset (Y):</span>
+                  <input type="range" id="calib-y" min="50" max="250" value="140" style="width: 140px; accent-color: var(--accent-cyan);">
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span>Tracking Speed:</span>
+                  <input type="range" id="calib-speed" min="0" max="20" value="6" style="width: 140px; accent-color: var(--accent-cyan);">
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span>Box Width:</span>
+                  <input type="range" id="calib-width" min="50" max="200" value="120" style="width: 140px; accent-color: var(--accent-cyan);">
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top: 18px;">
+              <h4 style="font-size: 12px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">System Activity Logger</h4>
+              <div id="upload-activity-log" style="height: 110px; background: rgba(0,0,0,0.4); border-radius: 8px; border:1px solid var(--border-subtle); padding:10px; font-family: var(--font-hud); font-size: 11px; overflow-y: auto; color:#a7f3d0;">
+                [SYSTEM] Waiting for custom video stream upload...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Hardware Edge Testbench -->
+      <div id="tab-hardware" class="tab-pane">
+        <h2>Hardware Edge Node Testbench & Telemetry Control</h2>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">
+          Simulate physical PIR motion sensor interrupts, NMEA GPS fixes, and remote siren relay commands for viva demonstration.
+        </p>
+
+        <div class="testbench-box">
+          <h3>⚡ Physical Hardware Control Panel (ESP32-CAM / RPi Node 01)</h3>
+          
+          <div class="testbench-controls">
+            <div>
+              <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:4px;">Select Wildlife Species:</label>
+              <select id="select-sim-species" style="background:var(--bg-card); color:white; border:1px solid var(--border-color); padding:8px 12px; border-radius:6px;">
+                <option value="Elephant">Elephant (Critical Risk)</option>
+                <option value="Leopard">Leopard (High Risk)</option>
+                <option value="Tiger">Tiger (Critical Risk)</option>
+                <option value="Wild Boar">Wild Boar (High Risk)</option>
+                <option value="Bear">Bear (High Risk)</option>
+              </select>
+            </div>
+
+            <button id="btn-trip-pir" class="btn btn-danger">
+              🔴 Trip PIR Motion Sensor Pin (GPIO 13)
+            </button>
+
+            <button id="btn-remote-siren" class="btn btn-primary">
+              🔊 Remote Trigger 110dB Acoustic Siren Relay
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-3col">
+          <div class="card">
+            <h4 class="card-title">🔋 Li-Po Battery Level</h4>
+            <div style="font-size: 28px; font-weight: 700; color: #10b981; margin-top: 10px;">3.95 V (92%)</div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Solar Panel Charging Active</p>
+          </div>
+
+          <div class="card">
+            <h4 class="card-title">🛰️ NEO-6M GPS Status</h4>
+            <div style="font-size: 28px; font-weight: 700; color: #38bdf8; margin-top: 10px;">3D FIX (8 Satellites)</div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Lat: 11.6052° N, Lng: 76.5341° E</p>
+          </div>
+
+          <div class="card">
+            <h4 class="card-title">📶 SIM800L Cellular Signal</h4>
+            <div style="font-size: 28px; font-weight: 700; color: #f59e0b; margin-top: 10px;">-62 dBm (Excellent)</div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">GPRS HTTP POST & SMS Ready</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: GIS Spatial Map -->
+      <div id="tab-map" class="tab-pane">
+        <h2>GIS Spatial Map & Real-time Intrusion Heatmap</h2>
+        <p style="color: var(--text-muted); margin-bottom: 16px;">
+          Live GIS visualization of forest buffer corridor, village settlement zone, camera node locations, and active breach coordinates.
+        </p>
+
+        <div class="card" style="padding: 12px;">
+          <div id="map-container"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: Conflict Analytics -->
+      <div id="tab-analytics" class="tab-pane">
+        <h2>Human-Wildlife Conflict (HWC) Analytics & Trends</h2>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">
+          Statistical insights for forest official tactical dispatch and fence deployment planning.
+        </p>
+
+        <div class="grid-2x2">
+          <div class="card">
+            <h3 class="card-title">📈 Peak Intrusion Hours (24-Hour Distribution)</h3>
+            <canvas id="hourlyChart" style="margin-top: 16px;"></canvas>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">🐾 Wildlife Species Frequency Distribution</h3>
+            <canvas id="speciesChart" style="margin-top: 16px;"></canvas>
+          </div>
+        </div>
+      </div>
+      <!-- TAB: AI Model Studio -->
+      <div id="tab-training" class="tab-pane">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div>
+            <h2>AI Model Studio & Optimization Suite</h2>
+            <span style="font-size: 13px; color: var(--text-muted);">Configure hyperparameters, augment dataset, and retrain boundary detection model</span>
+          </div>
+          <span class="badge badge-medium" id="training-overall-status">IDLE - STANDBY</span>
+        </div>
+
+        <!-- 1. Current Active Model Metrics -->
+        <div class="training-metrics-grid">
+          <div class="card" style="padding: 16px;">
+            <h4 style="font-size: 12px; text-transform: uppercase; color: var(--text-muted);">Active Version</h4>
+            <div style="font-size: 20px; font-weight: 700; color: var(--cyan); margin-top: 6px;" id="active-model-version">YOLOv8x-Wildlife-HWC-v4</div>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Base Architecture: PyTorch YOLOv8</p>
+          </div>
+
+          <div class="card" style="padding: 16px;">
+            <h4 style="font-size: 12px; text-transform: uppercase; color: var(--text-muted);">Trained Images</h4>
+            <div style="font-size: 20px; font-weight: 700; color: var(--emerald); margin-top: 6px;" id="active-model-images">2,450 images</div>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Annotated Bounding Boxes & Classes</p>
+          </div>
+
+          <div class="card" style="padding: 16px;">
+            <h4 style="font-size: 12px; text-transform: uppercase; color: var(--text-muted);">mAP@0.5 Accuracy</h4>
+            <div style="font-size: 20px; font-weight: 700; color: var(--amber); margin-top: 6px;" id="active-model-accuracy">92.4%</div>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Validation Intersection over Union (IoU)</p>
+          </div>
+        </div>
+
+        <!-- 2. Configurations & Training Session -->
+        <div class="training-config-layout">
+          <!-- Setup panel -->
+          <div class="card">
+            <h3 style="font-size: 16px; margin-bottom: 16px; color: var(--cyan); border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">⚙️ Training Parameters</h3>
+            <form id="train-parameters-form">
+              <div class="form-group">
+                <label for="train-dataset-select">Dataset Augmentation:</label>
+                <select id="train-dataset-select" class="form-control">
+                  <option value="Standard Base Dataset">Standard Base Dataset (2,450 images)</option>
+                  <option value="Nagarhole Forest Expansion (+3,200 images)">Nagarhole Forest Expansion (+3,200 images)</option>
+                  <option value="Bandipur Corridor Thermal Pack (+1,800 images)">Bandipur Corridor Thermal Pack (+1,800 images)</option>
+                  <option value="Full Buffer Zone Integrated Pack (+5,000 images)">Full Buffer Zone Integrated Pack (+5,000 images)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="train-epochs">Training Epochs:</label>
+                <input type="number" id="train-epochs" class="form-control" min="5" max="100" value="30">
+              </div>
+
+              <div class="form-group">
+                <label for="train-batch-size">Batch Size:</label>
+                <select id="train-batch-size" class="form-control">
+                  <option value="8">8</option>
+                  <option value="16" selected>16</option>
+                  <option value="32">32</option>
+                  <option value="64">64</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="train-lr">Initial Learning Rate (lr0):</label>
+                <select id="train-lr" class="form-control">
+                  <option value="0.1">0.1</option>
+                  <option value="0.01" selected>0.01 (Default)</option>
+                  <option value="0.001">0.001</option>
+                  <option value="0.0001">0.0001</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Data Augmentation Options:</label>
+                <div class="checkbox-group">
+                  <div class="checkbox-item">
+                    <input type="checkbox" id="aug-flip" checked>
+                    <span>Horizontal Flip</span>
+                  </div>
+                  <div class="checkbox-item">
+                    <input type="checkbox" id="aug-rot" checked>
+                    <span>Rotation (-15°/+15°)</span>
+                  </div>
+                  <div class="checkbox-item">
+                    <input type="checkbox" id="aug-noise">
+                    <span>Gaussian Noise</span>
+                  </div>
+                  <div class="checkbox-item">
+                    <input type="checkbox" id="aug-thermal" checked>
+                    <span>Thermal Mocking</span>
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" id="btn-start-training" style="width: 100%; margin-top: 10px; justify-content: center;">
+                ⚡ Start Model Retraining
+              </button>
+            </form>
+          </div>
+
+          <!-- Progress and Live Dashboard -->
+          <div class="card">
+            <h3 style="font-size: 16px; margin-bottom: 8px; color: var(--emerald);">📊 Real-time Training Dashboard</h3>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Monitor live loss curves, validation metrics, and active neural layer weights optimization.</p>
+            
+            <div class="training-progress-container">
+              <div class="training-progress-header">
+                <span id="training-progress-epoch">Epoch: 0/0</span>
+                <span id="training-progress-percent">0%</span>
+              </div>
+              <div class="training-progress-bar">
+                <div class="training-progress-fill" id="training-progress-fill"></div>
+              </div>
+            </div>
+
+            <!-- Double Charts Layout -->
+            <div class="training-charts-container">
+              <div style="background: rgba(0,0,0,0.3); border-radius: 8px; padding: 10px; border: 1px solid var(--border-subtle); height: 160px; position: relative;">
+                <canvas id="lossChart" style="width:100%; height:100%;"></canvas>
+              </div>
+              <div style="background: rgba(0,0,0,0.3); border-radius: 8px; padding: 10px; border: 1px solid var(--border-subtle); height: 160px; position: relative;">
+                <canvas id="accChart" style="width:100%; height:100%;"></canvas>
+              </div>
+            </div>
+
+            <!-- Scrolling Console Output -->
+            <div id="training-console" class="training-console">
+              [SYSTEM] Standby. Select dataset package and press Start to retrain YOLOv8 detection model.
+            </div>
+
+            <!-- Success Banner (hidden initially) -->
+            <div id="training-success-banner" class="model-success-banner" style="display: none;">
+              <span class="success-icon">🏆</span>
+              <div>
+                <strong style="color: var(--emerald); display: block; font-size: 14px;">Retraining Phase Complete!</strong>
+                <span style="font-size: 12px; color: var(--text-secondary);" id="success-banner-msg">Model upgraded. Detection accuracy optimized.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: Incident Audit Log -->
+      <div id="tab-incidents" class="tab-pane">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h2>Intrusion Incident Audit Log</h2>
+          <button class="btn btn-secondary" onclick="refreshIncidents()">🔄 Refresh Logs</button>
+        </div>
+
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Incident ID</th>
+                <th>Timestamp</th>
+                <th>Species Detected</th>
+                <th>Risk Level</th>
+                <th>Camera Zone</th>
+                <th>GPS Metadata</th>
+                <th>Captured Snapshot</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-tbody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 6: Duty Personnel Roster -->
+      <div id="tab-roster" class="tab-pane">
+        <h2>Forest Department & Quick Response Team (QRT) Roster</h2>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">
+          Automated SMS and email dispatch directory for immediate tactical response.
+        </p>
+
+        <div id="personnel-grid" class="grid-2x2">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- TAB 7: Hardware Schematics & BOM -->
+      <div id="tab-schematics" class="tab-pane">
+        <h2>Hardware Circuit Schematics & Bill of Materials (BOM)</h2>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">
+          Full hardware design details for ESP32-CAM and Raspberry Pi boundary edge surveillance nodes.
+        </p>
+
+        <div class="card" style="line-height: 1.6; color: #cbd5e1;">
+          <h3 style="color: #10b981; margin-bottom: 12px;">📐 System Bill of Materials (BOM)</h3>
+          <table class="data-table" style="margin-bottom: 24px;">
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Specification</th>
+                <th>Qty</th>
+                <th>Approx. Cost (INR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>ESP32-CAM Board</td><td>OV2640 2MP Camera Module</td><td>1</td><td>₹650</td></tr>
+              <tr><td>NEO-6M GPS Module</td><td>UART Ceramic Antenna Module</td><td>1</td><td>₹350</td></tr>
+              <tr><td>SIM800L GSM Module</td><td>Quad-band Micro SIM GPRS Module</td><td>1</td><td>₹400</td></tr>
+              <tr><td>PIR Motion Sensor</td><td>HC-SR501 Pyroelectric Sensor</td><td>1</td><td>₹90</td></tr>
+              <tr><td>5V Relay Module</td><td>Controls 110dB Audio Siren & Strobe</td><td>1</td><td>₹80</td></tr>
+              <tr><td>18650 Li-Ion Cells + Solar</td><td>5V 2W Solar Panel + TP4056 Charger</td><td>1</td><td>₹655</td></tr>
+              <tr><td colspan="3"><strong>Total Edge Hardware Node Cost</strong></td><td><strong style="color:#10b981;">~ ₹2,620</strong></td></tr>
+            </tbody>
+          </table>
+
+          <h3 style="color: #10b981; margin-bottom: 12px;">🔌 ESP32-CAM Pinout Mapping</h3>
+          <ul style="padding-left: 20px; font-family: var(--font-mono); font-size: 13px;">
+            <li>GPIO 13 -> HC-SR501 PIR Motion Sensor Output Pin</li>
+            <li>GPIO 12 -> 5V Relay Input (Acoustic Siren Trigger)</li>
+            <li>GPIO 14 (RX) / 15 (TX) -> SIM800L GSM Module SoftwareSerial</li>
+            <li>GPIO 3 (RX) / 1 (TX) -> NEO-6M GPS Module Hardware UART</li>
+            <li>GPIO 4 -> High-Intensity Strobe Flash LED</li>
+          </ul>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Snapshot Modal -->
+  <div id="snapshot-modal" class="modal-backdrop" onclick="closeModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <h3 id="modal-title" style="margin-bottom: 8px;">INTRUSION SNAPSHOT</h3>
+      <p id="modal-meta" style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;"></p>
+      
+      <div style="background: #000; border-radius: 8px; overflow: hidden; margin-bottom: 16px;">
+        <img id="modal-img" src="" alt="Snapshot" style="width: 100%; display: block; max-height: 380px; object-fit: contain;">
+      </div>
+
+      <p id="modal-action" style="font-size: 13px; color: #a7f3d0; background: rgba(16, 185, 129, 0.1); padding: 10px; border-radius: 8px; border: 1px solid var(--border-highlight); margin-bottom: 16px;"></p>
+
+      <div style="text-align: right;">
+        <button class="btn btn-secondary" onclick="closeModal()">Close Window</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/static/js/cv_canvas.js"></script>
+  <script src="/static/js/map.js"></script>
+  <script src="/static/js/analytics.js"></script>
+  <script src="/static/js/app.js"></script>
+
+  <script>
+    // Live Clock Update
+    setInterval(() => {
+      const clock = document.getElementById('live-clock');
+      if (clock) clock.innerText = new Date().toLocaleTimeString();
+    }, 1000);
+  </script>
+</body>
+</html>
